@@ -1,0 +1,30 @@
+{% extends 'orders/base.html' %}{% load static %}
+{% block title %}Settings{% endblock %}{% block breadcrumb %}Settings{% endblock %}
+{% block content %}
+<section class="page-intro"><div><div class="eyebrow">YOUR WORKSPACE</div><h1>Settings</h1><p>Manage your account, security and store team.</p></div></section>
+
+<section class="settings-section" id="settings-user-management" hidden>
+  <div class="settings-section-heading"><div><div class="eyebrow">ADMIN ONLY</div><h2>User management</h2><p>Add teammates, update their details and control their access.</p></div><span class="settings-role-tag">Admin access</span></div>
+  <div class="settings-grid settings-admin-grid">
+    <form class="surface settings-card" id="staff-form">
+      <div class="settings-card-heading"><span class="settings-icon settings-icon-sage">＋</span><div><h3>Add a team member</h3><p>Create a sign-in for a new user.</p></div></div>
+      <div class="form-row"><div><label for="staff-first-name">First name</label><input id="staff-first-name" autocomplete="given-name"></div><div><label for="staff-last-name">Last name</label><input id="staff-last-name" autocomplete="family-name"></div></div>
+      <label for="staff-username">Username <em>*</em></label><input id="staff-username" autocomplete="off" required>
+      <label for="staff-email">Email</label><input id="staff-email" type="email" autocomplete="email">
+      <div class="form-row"><div><label for="staff-role">Role</label><select id="staff-role"><option>Staff</option><option>Admin</option></select></div><div><label for="staff-password">Temporary password <em>*</em></label><input id="staff-password" type="password" autocomplete="new-password" required></div></div>
+      <p class="settings-help">Share the temporary sign-in details with the team member directly.</p>
+      <button class="button button-dark" type="submit">Add account <span>→</span></button><p class="message" id="staff-message" role="status"></p>
+    </form>
+    <article class="surface settings-card settings-users-card"><div class="settings-card-heading"><span class="settings-icon settings-icon-gold">♙</span><div><h3>Store users</h3><p id="user-count">Loading accounts…</p></div></div><div class="settings-users-table" id="users-table"><div class="loading-state">Loading accounts…</div></div><div class="settings-permission-note"><strong>Roles and access</strong><span>Admins can manage users and delete records. Staff can work with orders and customers but cannot delete.</span></div></article>
+  </div>
+</section>
+
+<section class="settings-section"><div class="settings-section-heading"><div><div class="eyebrow">PERSONAL DETAILS</div><h2>Account &amp; security</h2><p>Update your profile, password and current sign-in.</p></div></div>
+  <div class="settings-grid">
+    <form class="surface settings-card" id="profile-form"><div class="settings-card-heading"><span class="settings-icon settings-icon-clay">♙</span><div><h3>Profile details</h3><p>These details belong to your user account.</p></div></div><label for="profile-username">Username</label><input id="profile-username" readonly><div class="form-row"><div><label for="profile-first-name">First name</label><input id="profile-first-name" autocomplete="given-name"></div><div><label for="profile-last-name">Last name</label><input id="profile-last-name" autocomplete="family-name"></div></div><label for="profile-email">Email</label><input id="profile-email" type="email" autocomplete="email"><button class="button button-dark" type="submit">Save profile <span>→</span></button><p class="message" id="profile-message" role="status"></p></form>
+    <form class="surface settings-card" id="password-form"><div class="settings-card-heading"><span class="settings-icon settings-icon-sage">⌑</span><div><h3>Change password</h3><p>Use your current password to set a new one.</p></div></div><label for="current-password">Current password <em>*</em></label><input id="current-password" type="password" autocomplete="current-password" required><label for="new-password">New password <em>*</em></label><input id="new-password" type="password" autocomplete="new-password" minlength="8" required><label for="confirm-password">Confirm new password <em>*</em></label><input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required><p class="settings-help">After changing it, this browser will sign out and you’ll sign in again with the new password.</p><button class="button button-dark" type="submit">Update password <span>→</span></button><p class="message" id="password-message" role="status"></p></form>
+    <article class="surface settings-card session-card"><div class="settings-card-heading"><span class="settings-icon settings-icon-gold">◷</span><div><h3>Login session</h3><p>Manage the current browser sign-in.</p></div></div><div class="session-current"><span class="session-dot"></span><div><strong>This device</strong><small>Signed in to SofaFlow in this browser</small></div><span class="session-active">Active</span></div><p class="settings-help">Signing out here clears the saved SofaFlow sign-in from this browser.</p><button class="button button-outline" id="logout-current" type="button">Sign out of this device <span>↗</span></button></article>
+  </div>
+</section>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'orders/settings-page.js' %}" defer></script>{% endblock %}
