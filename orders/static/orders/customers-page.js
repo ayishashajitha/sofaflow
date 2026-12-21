@@ -1,10 +1,10 @@
 (() => {
   const $ = selector => document.querySelector(selector), { api, toast, money, esc } = window.SofaFlow;
   const states = { pending:"Pending", in_progress:"In production", completed:"Ready", delivered:"Delivered" };
-  let next = null, previous = null, searchTimer, editingId = null;
+  let next = null, previous = null, searchTimer, editingId = null, canDelete = false;
   function render(rows) {
     if (!rows.length) return '<div class="empty-state">No customers found. Add your first customer below.</div>';
-    return `<table class="customer-table"><thead><tr><th>Customer</th><th>Contact details</th><th>Orders</th><th>Actions</th></tr></thead><tbody>${rows.map(c => `<tr><td><span class="customer-name">${esc(c.name)}</span><span class="cell-muted">Added ${new Date(c.created_at).toLocaleDateString()}</span></td><td class="customer-contact">${esc(c.phone)}${c.email ? `<span class="cell-muted">${esc(c.email)}</span>` : ""}</td><td><span class="customer-orders">${Number(c.orders_count || 0)} orders</span></td><td><div class="table-actions"><button class="history history-button" type="button" data-history="${c.id}">History</button><button class="row-edit" type="button" data-edit-customer="${c.id}">Edit</button></div></td></tr>`).join("")}</tbody></table>`;
+    return `<table class="customer-table"><thead><tr><th>Customer</th><th>Contact details</th><th>Orders</th><th>Actions</th></tr></thead><tbody>${rows.map(c => { const orderCount = Number(c.orders_count || 0); return `<tr><td><span class="customer-name">${esc(c.name)}</span><span class="cell-muted">Added ${new Date(c.created_at).toLocaleDateString()}</span></td><td class="customer-contact">${esc(c.phone)}${c.email ? `<span class="cell-muted">${esc(c.email)}</span>` : ""}</td><td><span class="customer-orders">${orderCount} orders</span></td><td><div class="table-actions"><button class="history history-button" type="button" data-history="${c.id}">History</button><button class="row-edit" type="button" data-edit-customer="${c.id}">Edit</button>${canDelete ? `<button class="row-delete" type="button" data-delete-customer="${c.id}" data-name="${esc(c.name)}" ${orderCount ? 'disabled title="Delete this customer’s orders first."' : ""}>Delete</button>` : ""}</div></td></tr>`; }).join("")}</tbody></table>`;
   }
   async function load(url = null) {
     const q = new URLSearchParams(), search = $("#customer-search").value.trim(); if (search) q.set("search", search);
@@ -28,9 +28,16 @@
     $("#history-content").innerHTML = orders.length ? orders.map(o => `<div class="history-item"><div><strong>#SF${String(o.id).padStart(4,"0")} · ${esc(o.sofa_category.replaceAll("_"," "))}</strong><small>${states[o.order_status] || esc(o.order_status)} · ${esc(o.expected_delivery_date || "No delivery date")}</small></div><span class="history-price">${money.format(Number(o.total_price || 0))}</span></div>`).join("") : '<div class="empty-state">No orders have been created for this customer yet.</div>';
     $("#history-modal").classList.add("open"); $("#history-modal").setAttribute("aria-hidden", "false");
   }
+  async function deleteCustomer(id, name) {
+    if (!confirm(`Permanently delete ${name}? Customers with orders cannot be deleted.`)) return;
+    const response = await api(`/api/customers/${id}/`, { method:"DELETE" });
+    if (response.status === 204) { toast("Customer deleted."); load(); return; }
+    const error = await response.json().catch(() => ({})); toast(error.detail || "Could not delete this customer.");
+  }
   $("#customers-table").addEventListener("click", event => {
     const edit = event.target.closest("[data-edit-customer]"); if (edit) return openEditor(edit.dataset.editCustomer);
     const history = event.target.closest("[data-history]"); if (history) showHistory(history.dataset.history);
+    const remove = event.target.closest("[data-delete-customer]"); if (remove) deleteCustomer(remove.dataset.deleteCustomer, remove.dataset.name);
   });
   $("#record-modal-form").addEventListener("submit", async event => {
     event.preventDefault(); const button = $("#record-modal-submit"); button.disabled = true;
@@ -47,5 +54,5 @@
   });
   $("#customer-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => load(), 260); });
   $("#customers-prev").onclick = () => previous && load(previous); $("#customers-next").onclick = () => next && load(next);
-  load();
+  api("/api/account/").then(async response => { if (response.ok) canDelete = (await response.json()).can_delete === true; load(); });
 })();

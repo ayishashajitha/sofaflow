@@ -50,6 +50,16 @@ class CustomerViewSet(viewsets.ModelViewSet):
     search_fields = ["name", "phone", "email"]
     ordering_fields = ["name", "created_at"]
 
+    def destroy(self, request, *args, **kwargs):
+        customer = self.get_object()
+        if customer.orders.exists():
+            return Response(
+                {"detail": "This customer has orders. Delete their orders first, then try again."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        customer.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     @action(detail=True, methods=["get"])
     def orders(self, request, pk=None):
         customer = self.get_object()

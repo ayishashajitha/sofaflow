@@ -139,6 +139,7 @@ body{background:linear-gradient(135deg,#F7F0E8 0%,#F0E5D9 55%,#F8F2EA 100%);back
 .main-area:after{content:"";position:fixed;right:-20px;bottom:-35px;width:min(31vw,390px);height:min(46vh,460px);background:url("images/botanical-leaves.png") no-repeat right bottom/contain;opacity:.5;pointer-events:none;z-index:0}
 .main-area>.page-content{position:relative;z-index:1}
 @media(max-width:650px){.main-area:after{width:62vw;height:36vh;right:-18px;bottom:-24px;opacity:.5}}
+.row-delete{border:1px solid #e8cfc3;border-radius:6px;background:#fff8f4;color:#a2503a;padding:5px 8px;font-size:8px;font-weight:600;cursor:pointer;white-space:nowrap}.row-delete:hover:not(:disabled){background:#f5e3d9;border-color:#d7a18a}.row-delete:disabled{opacity:.48;cursor:not-allowed}
 .edit-modal .edit-fields .edit-label{margin:14px 0 6px;font-size:12px;line-height:1.35}
 .edit-modal .edit-fields input,.edit-modal .edit-fields select{height:42px;padding:0 12px;font-size:13px}
 .edit-modal .edit-fields textarea{min-height:88px;padding:11px 12px;font:13px/1.5 Inter,sans-serif}

@@ -1,7 +1,7 @@
 (() => {
   const $ = selector => document.querySelector(selector), { api, toast, money, esc } = window.SofaFlow;
   const statuses = { pending:"Pending", in_progress:"In production", completed:"Ready for delivery", delivered:"Delivered" }, payments = { pending:"Pending", partial:"Partially paid", paid:"Paid" }, categories = { corner_sofa:"Corner sofa", l_shape_sofa:"L shape sofa", recliner:"Recliner", sofa_cum_bed:"Sofa cum bed", wooden_sofa:"Wooden sofa", sectional:"Sectional", sofa_bed:"Sofa bed", loveseat:"Loveseat", custom:"Custom design", other:"Other" };
-  let next = null, previous = null, allCustomers = [], editingId = null, searchTimer;
+  let next = null, previous = null, allCustomers = [], editingId = null, searchTimer, canDelete = false;
   const initial = new URLSearchParams(location.search);
   $("#order-search").value = initial.get("search") || "";
   $("#status-filter").value = initial.get("status") || "";
@@ -9,7 +9,7 @@
   $("#from-date").value = initial.get("date_from") || ""; $("#to-date").value = initial.get("date_to") || "";
   function render(rows) {
     if (!rows.length) return '<div class="empty-state">No orders match these filters.</div>';
-    return `<table><thead><tr><th>Order</th><th>Customer / sofa</th><th>Order status</th><th>Payment</th><th>Delivery</th><th>Total</th><th></th></tr></thead><tbody>${rows.map(o => `<tr><td><span class="order-reference">#SF${String(o.id).padStart(4,"0")}</span><span class="cell-muted">${new Date(o.created_at).toLocaleDateString()}</span></td><td><span class="customer-name">${esc(o.customer_name)}</span><span class="cell-muted sofa-cell">${esc(categories[o.sofa_category] || o.sofa_category)} · Qty ${o.quantity}</span></td><td><select class="status-select" data-status="${o.order_status}" onchange="window.SofaFlowOrder.update(${o.id},'order_status',this.value)">${Object.entries(statuses).map(([value,label]) => `<option value="${value}" ${o.order_status === value ? "selected" : ""}>${label}</option>`).join("")}</select></td><td><select class="payment-select" data-status="${o.payment_status}" onchange="window.SofaFlowOrder.update(${o.id},'payment_status',this.value)">${Object.entries(payments).map(([value,label]) => `<option value="${value}" ${o.payment_status === value ? "selected" : ""}>${label}</option>`).join("")}</select></td><td>${esc(o.expected_delivery_date || "Not scheduled")}</td><td class="order-reference">${money.format(Number(o.total_price || 0))}</td><td><button class="row-edit" type="button" data-edit-order="${o.id}">Edit</button></td></tr>`).join("")}</tbody></table>`;
+    return `<table><thead><tr><th>Order</th><th>Customer / sofa</th><th>Order status</th><th>Payment</th><th>Delivery</th><th>Total</th><th>Actions</th></tr></thead><tbody>${rows.map(o => `<tr><td><span class="order-reference">#SF${String(o.id).padStart(4,"0")}</span><span class="cell-muted">${new Date(o.created_at).toLocaleDateString()}</span></td><td><span class="customer-name">${esc(o.customer_name)}</span><span class="cell-muted sofa-cell">${esc(categories[o.sofa_category] || o.sofa_category)} · Qty ${o.quantity}</span></td><td><select class="status-select" data-status="${o.order_status}" onchange="window.SofaFlowOrder.update(${o.id},'order_status',this.value)">${Object.entries(statuses).map(([value,label]) => `<option value="${value}" ${o.order_status === value ? "selected" : ""}>${label}</option>`).join("")}</select></td><td><select class="payment-select" data-status="${o.payment_status}" onchange="window.SofaFlowOrder.update(${o.id},'payment_status',this.value)">${Object.entries(payments).map(([value,label]) => `<option value="${value}" ${o.payment_status === value ? "selected" : ""}>${label}</option>`).join("")}</select></td><td>${esc(o.expected_delivery_date || "Not scheduled")}</td><td class="order-reference">${money.format(Number(o.total_price || 0))}</td><td><div class="table-actions"><button class="row-edit" type="button" data-edit-order="${o.id}">Edit</button>${canDelete ? `<button class="row-delete" type="button" data-delete-order="${o.id}">Delete</button>` : ""}</div></td></tr>`).join("")}</tbody></table>`;
   }
   async function load(url = null) {
     const params = new URLSearchParams();
@@ -36,8 +36,15 @@
     const response = await api(`/api/orders/${id}/`, { method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({[field]:value}) });
     if (response.ok) { toast(`Order #SF${String(id).padStart(4,"0")} updated.`); load(); } else toast("Could not update this order.");
   }
+  async function deleteOrder(id) {
+    const reference = `#SF${String(id).padStart(4,"0")}`;
+    if (!confirm(`Permanently delete order ${reference}? This cannot be undone.`)) return;
+    const response = await api(`/api/orders/${id}/`, { method:"DELETE" });
+    if (response.status === 204) { toast(`Order ${reference} deleted.`); load(); return; }
+    const error = await response.json().catch(() => ({})); toast(error.detail || `Could not delete order ${reference}.`);
+  }
   window.SofaFlowOrder = { update };
-  $("#orders-table").addEventListener("click", event => { const button = event.target.closest("[data-edit-order]"); if (button) openEditor(button.dataset.editOrder); });
+  $("#orders-table").addEventListener("click", event => { const remove = event.target.closest("[data-delete-order]"); if (remove) return deleteOrder(remove.dataset.deleteOrder); const button = event.target.closest("[data-edit-order]"); if (button) openEditor(button.dataset.editOrder); });
   $("#record-modal-form").addEventListener("submit", async event => {
     event.preventDefault(); const button = $("#record-modal-submit"); button.disabled = true;
     const payload = { customer:Number($("#edit-customer").value), sofa_category:$("#edit-category").value, quantity:Number($("#edit-quantity").value), customization:$("#edit-notes").value.trim(), total_price:$("#edit-price").value, expected_delivery_date:$("#edit-delivery").value || null, order_status:$("#edit-status").value, payment_status:$("#edit-payment").value };
@@ -48,5 +55,5 @@
   $("#order-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => load(), 260); });
   ["status-filter","payment-filter","from-date","to-date"].forEach(id => $(`#${id}`).addEventListener("change", () => load()));
   $("#orders-prev").onclick = () => previous && load(previous); $("#orders-next").onclick = () => next && load(next);
-  load();
+  api("/api/account/").then(async response => { if (response.ok) canDelete = (await response.json()).can_delete === true; load(); });
 })();
