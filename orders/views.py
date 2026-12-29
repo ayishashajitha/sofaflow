@@ -1,18 +1,22 @@
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+from uuid import UUID
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Count, Q, Sum
+from django.db import transaction
+from django.db.models import Count, DecimalField, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import render
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
-from .models import Customer, SofaOrder
+from .models import Customer, PaymentRecord, SofaOrder
 from .permissions import StoreAdminPermission, StoreRolePermission
-from .serializers import CustomerSerializer, SofaOrderSerializer
+from .serializers import CustomerSerializer, PaymentRecordSerializer, SofaOrderSerializer
 
 
 def dashboard_page(request):
@@ -68,7 +72,12 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
 
 class SofaOrderViewSet(viewsets.ModelViewSet):
-    queryset = SofaOrder.objects.select_related("customer", "created_by").all()
+    queryset = SofaOrder.objects.select_related("customer", "created_by").annotate(
+        amount_paid=Coalesce(
+            Sum("payments__amount"), Value(Decimal("0.00")),
+            output_field=DecimalField(max_digits=12, decimal_places=2),
+        )
+    )
     serializer_class = SofaOrderSerializer
     permission_classes = [StoreRolePermission]
     search_fields = ["customer__name", "customer__phone", "sofa_category", "customization"]
@@ -96,6 +105,73 @@ class SofaOrderViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
+    @action(detail=True, methods=["get", "post"])
+    def payments(self, request, pk=None):
+        order = self.get_object()
+        if request.method == "GET":
+            return Response(_payment_summary(order))
+
+        try:
+            idempotency_key = UUID(str(request.data.get("idempotency_key", "")))
+        except (ValueError, TypeError, AttributeError):
+            return Response({"detail": "A valid payment request key is required."}, status=status.HTTP_400_BAD_REQUEST)
+        payment_type = request.data.get("payment_type")
+        if payment_type not in PaymentRecord.PaymentType.values:
+            return Response({"payment_type": ["Choose Advance payment or Balance payment."]}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            amount = Decimal(str(request.data.get("amount", "")))
+        except (InvalidOperation, TypeError, ValueError):
+            return Response({"amount": ["Enter a valid payment amount."]}, status=status.HTTP_400_BAD_REQUEST)
+        if not amount.is_finite() or amount <= 0 or amount.as_tuple().exponent < -2:
+            return Response({"amount": ["Enter an amount greater than zero with up to two decimal places."]}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            order = SofaOrder.objects.select_for_update().get(pk=order.pk)
+            existing = PaymentRecord.objects.filter(idempotency_key=idempotency_key).first()
+            if existing:
+                if existing.order_id != order.pk or existing.amount != amount or existing.payment_type != payment_type:
+                    return Response({"detail": "This payment request key was already used for another payment."}, status=status.HTTP_409_CONFLICT)
+                return Response(_payment_summary(order, duplicate=True))
+
+            received = order.payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+            due = max(order.total_price - received, Decimal("0.00"))
+            if amount > due:
+                return Response({"amount": [f"Payment cannot exceed the remaining balance of {due}."]}, status=status.HTTP_400_BAD_REQUEST)
+            if payment_type == PaymentRecord.PaymentType.ADVANCE and received > 0:
+                return Response({"payment_type": ["An advance is already recorded. Choose Balance payment."]}, status=status.HTTP_400_BAD_REQUEST)
+            if payment_type == PaymentRecord.PaymentType.BALANCE and received <= 0:
+                return Response({"payment_type": ["Record an advance payment before recording the balance."]}, status=status.HTTP_400_BAD_REQUEST)
+
+            PaymentRecord.objects.create(
+                order=order, payment_type=payment_type, amount=amount,
+                idempotency_key=idempotency_key, recorded_by=request.user,
+            )
+            received += amount
+            order.payment_status = (
+                SofaOrder.PaymentStatus.PAID if received >= order.total_price else SofaOrder.PaymentStatus.PARTIAL
+            )
+            order.save(update_fields=["payment_status", "updated_at"])
+            return Response(_payment_summary(order), status=status.HTTP_201_CREATED)
+
+
+def _payment_summary(order, duplicate=False):
+    payments = order.payments.select_related("recorded_by").all()
+    totals = payments.aggregate(
+        total=Sum("amount"),
+        advance=Sum("amount", filter=Q(payment_type=PaymentRecord.PaymentType.ADVANCE)),
+    )
+    received = totals["total"] or Decimal("0.00")
+    return {
+        "order_id": order.pk,
+        "total_amount": order.total_price,
+        "amount_paid": received,
+        "advance_paid": totals["advance"] or Decimal("0.00"),
+        "balance_due": max(order.total_price - received, Decimal("0.00")),
+        "payment_status": order.payment_status,
+        "payments": PaymentRecordSerializer(payments, many=True).data,
+        "duplicate": duplicate,
+    }
+
 
 @api_view(["GET"])
 @permission_classes([StoreRolePermission])
@@ -111,9 +187,7 @@ def dashboard_summary(request):
         "customers": Customer.objects.count(),
         "orders": SofaOrder.objects.count(),
         "orders_by_status": order_counts,
-        "paid_revenue": SofaOrder.objects.filter(
-            payment_status=SofaOrder.PaymentStatus.PAID
-        ).aggregate(total=Sum("total_price"))["total"] or 0,
+        "paid_revenue": PaymentRecord.objects.aggregate(total=Sum("amount"))["total"] or 0,
         "weekly_orders": [
             {
                 "date": (today - timedelta(days=offset)).isoformat(),

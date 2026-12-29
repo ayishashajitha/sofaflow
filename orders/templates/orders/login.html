@@ -20,27 +20,8 @@
   </style>
 </head>
 <body>
-<main class="login-shell">
-  <section class="login-story">
-    <a class="login-brand" href="/"><img class="login-logo-mark" src="{% static 'orders/images/login-logo-mark.png' %}?v=sofa-symbol-2" alt=""><span><strong>SofaFlow</strong><small>Furniture business suite</small></span></a>
-    <div class="story-copy"><div class="eyebrow">A BETTER WAY TO KEEP THINGS MOVING</div><h1>Great service<br>starts with <em>care.</em></h1><p>Your store workspace for customer relationships, order progress and the small details that make every delivery feel considered.</p></div>
-    <img class="login-sofa" src="{% static 'orders/images/login-sectional.png' %}" alt="Cream L-shaped corner sofa with a plant and warm accent pillows">
-    <div class="story-foot">SOFAFLOW &nbsp;·&nbsp; FURNITURE BUSINESS SUITE</div>
-  </section>
-  <section class="login-side"><div class="login-card"><div class="eyebrow"><span class="eyebrow-dot"></span> STAFF WORKSPACE</div><h2>Welcome back</h2><p>Sign in with your store account to continue to your dashboard.</p><form id="login-form"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required placeholder="Your username"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password"><button type="submit">Sign in to SofaFlow <span>→</span></button></form><div id="message" class="login-error" role="status"></div><div class="login-hint">Access is limited to authorised store team accounts. If you need an account, ask your administrator.</div></div></section>
-</main>
-<script>
-document.querySelector("#login-form").addEventListener("submit", async event => {
-  event.preventDefault(); const message = document.querySelector("#message"), button = event.currentTarget.querySelector("button");
-  message.textContent = ""; button.disabled = true; button.textContent = "Signing in…";
-  try {
-    const response = await fetch("/api/auth/token/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: document.querySelector("#username").value.trim(), password: document.querySelector("#password").value }) });
-    const data = await response.json();
-    if (!response.ok) { message.textContent = "Those details didn’t match an account. Check them and try again."; return; }
-    localStorage.setItem("sofaflow_access", data.access); localStorage.setItem("sofaflow_refresh", data.refresh); location.href = "/";
-  } catch { message.textContent = "Couldn’t reach SofaFlow. Check that the server is running."; }
-  finally { button.disabled = false; button.innerHTML = 'Sign in to SofaFlow <span>→</span>'; }
-});
-</script>
+<div id="react-login"></div>
+<script type="module" src="{% static 'orders/react/dashboard-react.js' %}?v=react-stage-4"></script>
 </body>
 </html>
+

@@ -140,9 +140,102 @@ body{background:linear-gradient(135deg,#F7F0E8 0%,#F0E5D9 55%,#F8F2EA 100%);back
 .main-area>.page-content{position:relative;z-index:1}
 @media(max-width:650px){.main-area:after{width:62vw;height:36vh;right:-18px;bottom:-24px;opacity:.5}}
 .row-delete{border:1px solid #e8cfc3;border-radius:6px;background:#fff8f4;color:#a2503a;padding:5px 8px;font-size:8px;font-weight:600;cursor:pointer;white-space:nowrap}.row-delete:hover:not(:disabled){background:#f5e3d9;border-color:#d7a18a}.row-delete:disabled{opacity:.48;cursor:not-allowed}
+.payment-due-hint{display:block;margin-top:4px;color:var(--muted);font-size:8px;white-space:nowrap}
+.payment-modal{width:min(690px,100%);padding:30px}.payment-modal h2{margin:7px 0 4px}.payment-summary-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:20px 0}.payment-summary-card{display:grid;gap:9px;padding:15px;border:1px solid #eadfd4;border-radius:12px;background:#fffaf5}.payment-summary-card span{font-size:10px;color:var(--muted)}.payment-summary-card strong{font:700 19px "Playfair Display",Georgia,serif;color:var(--espresso)}.payment-summary-sage{background:#f1f3e8}.payment-summary-gold{background:#fbf0df}.payment-choice-label{font-size:11px;font-weight:600;color:#614a3c;margin-bottom:8px}.payment-type-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px}.payment-type-switch button{min-height:41px;border:1px solid var(--line);border-radius:9px;background:#fffaf5;color:#655044;font-size:11px;font-weight:600;cursor:pointer}.payment-type-switch button.selected{border-color:var(--sage);background:#edf0e4;color:#53623d}.payment-type-switch button:disabled{opacity:.45;cursor:not-allowed}.payment-modal form{margin-top:17px}.payment-modal form>label{display:block;margin-bottom:6px;font-size:11px;font-weight:600;color:#614a3c}.payment-modal .input-prefix{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fffdfa}.payment-modal .input-prefix>span{color:var(--muted);font-size:13px}.payment-modal .input-prefix input{width:100%;height:40px;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px}.payment-modal-message{min-height:18px;margin:8px 0;color:var(--muted);font-size:10px}.payment-submit{width:100%;min-height:43px}.payment-submit:disabled{opacity:.55;cursor:not-allowed}.payment-history{margin-top:16px}.payment-history-title{margin-bottom:6px;color:var(--sage-dark);font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}.payment-history-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:10px}.payment-history-row>span{display:grid;gap:3px}.payment-history-row small{color:var(--muted);font-size:9px}.payment-history-row strong{color:var(--espresso);white-space:nowrap}
+@media(max-width:560px){.payment-modal{padding:23px 18px}.payment-summary-cards{grid-template-columns:1fr;gap:7px;margin:14px 0}.payment-summary-card{grid-template-columns:1fr auto;align-items:center;padding:11px 13px}.payment-summary-card strong{font-size:16px}}
 .edit-modal .edit-fields .edit-label{margin:14px 0 6px;font-size:12px;line-height:1.35}
 .edit-modal .edit-fields input,.edit-modal .edit-fields select{height:42px;padding:0 12px;font-size:13px}
 .edit-modal .edit-fields textarea{min-height:88px;padding:11px 12px;font:13px/1.5 Inter,sans-serif}
 .edit-modal .edit-fields .form-row{gap:14px;margin-top:2px}
 .edit-modal #record-modal-description{font-size:12px;line-height:1.5;margin:0 0 15px}
 .edit-modal .submit-button{min-height:45px;margin-top:19px;font-size:13px}
+.payment-details-button{display:block;border:0;background:none;padding:4px 0;color:#62734b;font:inherit;font-size:.75rem;text-decoration:underline;cursor:pointer}
+
+.inline-payment-row td{padding:0!important;background:#f1e7da}
+.inline-payment-panel{padding:20px 24px;border-left:4px solid #89966a}
+.inline-payment-heading,.inline-payment-grid{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.inline-payment-heading{justify-content:space-between;margin-bottom:14px;color:#38251d}
+.inline-payment-heading span,.inline-payment-message{color:#88796f;font-size:.85rem}
+.inline-payment-grid>div{display:grid;gap:6px;min-width:150px;flex:1}
+.inline-payment-grid label{font-size:.8rem;color:#65564b;font-weight:600}
+.inline-payment-grid input{width:100%;min-width:0;padding:10px;border:1px solid #d8c7b6;border-radius:8px;background:#fff9f2;color:#38251d}
+.inline-paid{color:#62734b;font-weight:600}
+.inline-payment-message:empty{display:none}
+
+/* Orders payment controls */
+.orderbook-panel .payment-select,
+.orderbook-panel .payment-due-hint,
+.orderbook-panel .payment-details-button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 150px;
+  max-width: 100%;
+  min-height: 34px;
+  margin: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.orderbook-panel .payment-select {
+  padding: 6px 12px;
+  color: #513629;
+  background-color: #f3dbc3;
+  border: 1px solid #dfbc9b;
+  cursor: pointer;
+}
+.orderbook-panel td:has(.payment-select) {
+  vertical-align: middle;
+}
+.orderbook-panel .payment-due-hint {
+  margin-top: 7px;
+  padding: 6px 12px;
+  justify-content: center;
+  color: #513629;
+  background: #efd2b3;
+  font-weight: 700;
+}
+.orderbook-panel .payment-details-button {
+  margin-top: 7px;
+  padding: 6px 12px;
+  justify-content: center;
+  border: 1px solid #788557;
+  background: #788557;
+  color: #fff9f2;
+  text-decoration: none;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.orderbook-panel .payment-details-button:hover {
+  background: #647148;
+}
+.orderbook-panel .payment-details-button:focus-visible,
+.orderbook-panel .payment-select:focus-visible {
+  outline: 2px solid #647148;
+  outline-offset: 2px;
+}
+
+.orderbook-panel .payment-select {
+  font-size: 13px !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+}
+.orderbook-panel .payment-due-hint { text-transform: capitalize; }
+
+.orderbook-panel .payment-select,
+.orderbook-panel .payment-due-hint,
+.orderbook-panel .payment-details-button {
+  min-height: 28px;
+  height: 28px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+.orderbook-panel .payment-select {
+  font-size: 11px !important;
+  padding: 4px 10px !important;
+}
+.orderbook-panel .payment-due-hint,
+.orderbook-panel .payment-details-button {
+  padding: 4px 10px;
+}

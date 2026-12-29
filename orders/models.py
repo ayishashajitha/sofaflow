@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.conf import settings
 
@@ -59,3 +61,25 @@ class SofaOrder(models.Model):
 
     def __str__(self):
         return f"Order #{self.pk} — {self.customer.name}"
+
+
+class PaymentRecord(models.Model):
+    class PaymentType(models.TextChoices):
+        ADVANCE = "advance", "Advance payment"
+        BALANCE = "balance", "Balance payment"
+
+    order = models.ForeignKey(SofaOrder, on_delete=models.CASCADE, related_name="payments")
+    payment_type = models.CharField(max_length=12, choices=PaymentType.choices)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    idempotency_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="sofa_payments"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="payment_amount_positive")]
+
+    def __str__(self):
+        return f"{self.get_payment_type_display()} ₹{self.amount} for order #{self.order_id}"
